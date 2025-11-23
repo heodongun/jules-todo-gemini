@@ -1,0 +1,21 @@
+# General
+.DS_Store
+*.log
+backend.zip
+
+# Node
+frontend/node_modules
+frontend/.next
+frontend/npm-debug.log*
+frontend/yarn-debug.log*
+frontend/yarn-error.log*
+frontend/pnpm-debug.log*
+
+# Gradle
+backend/build
+backend/.gradle
+.idea
+*.iml
+
+# Docker
+db_data/
