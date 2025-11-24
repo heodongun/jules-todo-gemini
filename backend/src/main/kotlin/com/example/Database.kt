@@ -9,6 +9,13 @@ import org.jetbrains.exposed.sql.Table
 import org.jetbrains.exposed.sql.transactions.transaction
 import kotlinx.coroutines.Dispatchers
 import org.jetbrains.exposed.sql.transactions.experimental.newSuspendedTransaction
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
+import org.jetbrains.exposed.sql.ResultRow
+import org.jetbrains.exposed.sql.insert
+import org.jetbrains.exposed.sql.selectAll
+import org.jetbrains.exposed.sql.select
+import org.jetbrains.exposed.sql.update
+import org.jetbrains.exposed.sql.deleteWhere
 
 object DatabaseFactory {
 
@@ -47,7 +54,42 @@ object DatabaseFactory {
 
     suspend fun <T> dbQuery(block: suspend () -> T): T =
         newSuspendedTransaction(Dispatchers.IO) { block() }
+
+    suspend fun createPost(post: Post): Post = dbQuery {
+        val insertStatement = Posts.insert {
+            it[title] = post.title
+            it[content] = post.content
+        }
+        insertStatement.resultedValues?.singleOrNull()?.let(::resultRowToPost)!!
+    }
+
+    suspend fun getAllPosts(): List<Post> = dbQuery {
+        Posts.selectAll().map(::resultRowToPost)
+    }
+
+    suspend fun getPostById(id: Int): Post? = dbQuery {
+        Posts.select { Posts.id eq id }
+            .map(::resultRowToPost)
+            .singleOrNull()
+    }
+
+    suspend fun updatePost(id: Int, post: Post): Boolean = dbQuery {
+        Posts.update({ Posts.id eq id }) {
+            it[title] = post.title
+            it[content] = post.content
+        } > 0
+    }
+
+    suspend fun deletePost(id: Int): Boolean = dbQuery {
+        Posts.deleteWhere { Posts.id eq id } > 0
+    }
 }
+
+private fun resultRowToPost(row: ResultRow) = Post(
+    id = row[Posts.id],
+    title = row[Posts.title],
+    content = row[Posts.content]
+)
 
 object Posts : Table() {
     val id = integer("id").autoIncrement()
